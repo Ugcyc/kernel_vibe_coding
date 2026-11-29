@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F26 | 🟢 | pika (Samsung 730QFG) | Bluetooth LE mice pair but never work: `input-hog profile accept failed` | `kernel-build` forces `UHID=m`, `BT_HIDP=m` |
 | F25 | ❌ | debian (Galaxy Book Go) | `make loop` exit 1 on rc4 `#12`: `sbs-battery` property reads fail with `-5`/`-6`, on every boot, different properties each time | none yet |
 | F24 | ❌ | samsung, debian (Samsung 730QED) | user unit `xfce4-notifyd.service` fails at login: D-Bus activates it before GNOME Shell takes `org.freedesktop.Notifications` | none yet |
 | F23 | ❌ | debian (Galaxy Book Go) | `qcom-spmi-adc-tm5`: `Failed to create device link` for two thermistors on rc3 `#9` | none yet |
@@ -54,6 +55,15 @@ Take the next number and add it to the top of the index and as a section below. 
 ```
 
 ---
+
+### F26 — Bluetooth LE mice pair but never work
+
+- Status: 🟢
+- Machine / kernel: pika (Samsung 730QFG), `7.4.0-rc4-xbill+` `#26-9163d016`
+- Symptom: Lenovo Multi-Device X9 and Go mice paired, bonded and trusted but never usable; bluetoothd logged `src/service.c:service_accept() input-hog profile accept failed` on every connect; no `/dev/uhid`.
+- Cause: `.config` had `# CONFIG_UHID is not set` and `# CONFIG_BT_HIDP is not set`. BlueZ creates HID-over-GATT input devices through `/dev/uhid`. A `localmodconfig`-trimmed config drops `uhid` because it loads only once a mouse connects. Debian's 7.2.13, 7.3.5 and 7.3.6 configs have both `=m`.
+- Fix: `kernel-build` sets `UHID` and `BT_HIDP` to `m` (keeps `y`) after every `olddefconfig`, and exits 1 if either is still off afterwards. On pika the two modules were built from the same tree and installed into the running kernel (hand-compressed `.ko.xz` needs `xz --check=crc32`; the default CRC64 fails with `decompression failed with status 6`).
+- Checked: 2026-11-29, pika: X9 re-paired, `Lenovo Multi-Device WL MS X9 Mouse` registered as `mouse5 event20` via `/devices/virtual/misc/uhid/`. Script logic checked on a copy of the old `.config`: `UHID` and `BT_HIDP` went from `n` to `m`. A full `kernel-build` run with the change: untested.
 
 ### F25 — `sbs-battery` property reads fail on the Galaxy Book Go, on every boot
 

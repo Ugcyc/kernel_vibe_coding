@@ -55,6 +55,23 @@ if [[ ! -f .config ]]; then
 fi
 make olddefconfig
 
+# Options every build must have, whatever produced .config. localmodconfig
+# keeps only modules loaded at the time, and uhid loads only once a Bluetooth
+# mouse connects, so a trimmed config drops it: BLE mice then pair but never
+# work (bluetoothd: "input-hog profile accept failed"). BT_HIDP covers classic
+# Bluetooth mice and keyboards. A built-in (=y) value is kept.
+REQUIRED_MODULES=(UHID BT_HIDP)
+for opt in "${REQUIRED_MODULES[@]}"; do
+  [[ $(scripts/config --state "$opt") == y ]] || scripts/config --module "$opt"
+done
+make olddefconfig
+for opt in "${REQUIRED_MODULES[@]}"; do
+  if [[ ! $(scripts/config --state "$opt") =~ ^[ym]$ ]]; then
+    echo "CONFIG_$opt is off after olddefconfig; a dependency (CONFIG_BT?) is missing" >&2
+    exit 1
+  fi
+done
+
 # Build ID: the kernel's own build counter plus 8 random hex digits, so two
 # builds of the same commit and release still differ in uname -v. A new ID
 # changes init/version.o, which forces vmlinux to relink.
