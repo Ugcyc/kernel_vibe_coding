@@ -66,7 +66,7 @@ Take the next number and add it to the top of the index and as a section below. 
 - Symptom: `make install` on 2026-11-30 exited 2 after `olddefconfig` with `CONFIG_BT_HIDP is off after olddefconfig; a dependency (CONFIG_BT?) is missing`.
 - Cause: the F26 change requires `UHID` and `BT_HIDP` on every build. gpu has no Bluetooth (`/sys/class/bluetooth` is absent) and its `.config` has `# CONFIG_BT is not set`, so `BT_HIDP` cannot be enabled.
 - Fix: `kernel-build` always requires `UHID` (no Bluetooth dependency) and adds `BT_HIDP` only when `CONFIG_BT` is `y` or `m`.
-- Checked: 2026-11-30, the list logic run against gpu's `.config` gives `UHID`; against a copy with `CONFIG_BT=m` gives `UHID BT_HIDP`. Full `make install NOPULL=1` on gpu, 2026-11-30: exit 0, installed `7.4.0-rc5-xbill-hsw` build `18-e2727e57`; `/boot/config-7.4.0-rc5-xbill-hsw` has `CONFIG_UHID=m` and Bluetooth off; `dkms status` reads `nvidia/615.78.08, 7.4.0-rc5-xbill-hsw, x86_64: installed`. A rebuild on pika (Bluetooth on): untested.
+- Checked: 2026-11-30, the list logic run against gpu's `.config` gives `UHID`; against a copy with `CONFIG_BT=m` gives `UHID BT_HIDP`. Full `make install NOPULL=1` on gpu, 2026-11-30: exit 0, installed `7.4.0-rc5-xbill-hsw` build `18-e2727e57`; `/boot/config-7.4.0-rc5-xbill-hsw` has `CONFIG_UHID=m` and Bluetooth off; `dkms status` reads `nvidia/615.78.08, 7.4.0-rc5-xbill-hsw, x86_64: installed`. Full `make install` on build (no Bluetooth radio, `# CONFIG_BT is not set`), 2026-11-30: exit 0, installed `7.4.0-rc5-mainline` build `17-7d2fd558` with `CONFIG_UHID=m`. A rebuild on pika (Bluetooth on): untested.
 
 ### F28 — `i801_smbus`: SMBus is busy at every boot on yogagpu
 
