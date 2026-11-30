@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F27 | ⚠️ | gpu (RTX 3050 desktop) | `make feedback` cannot read the kernel log: user not in `systemd-journal`, error count reads the `-- No entries --` line | `usermod -aG systemd-journal xbill` |
 | F26 | 🟢 | pika (Samsung 730QFG) | Bluetooth LE mice pair but never work: `input-hog profile accept failed` | `kernel-build` forces `UHID=m`, `BT_HIDP=m` |
 | F25 | ❌ | debian (Galaxy Book Go) | `make loop` exit 1 on rc4 `#12`: `sbs-battery` property reads fail with `-5`/`-6`, on every boot, different properties each time | none yet |
 | F24 | ❌ | samsung, debian (Samsung 730QED) | user unit `xfce4-notifyd.service` fails at login: D-Bus activates it before GNOME Shell takes `org.freedesktop.Notifications` | none yet |
@@ -55,6 +56,15 @@ Take the next number and add it to the top of the index and as a section below. 
 ```
 
 ---
+
+### F27 — `make feedback` cannot read the kernel log on gpu
+
+- Status: ⚠️
+- Machine / kernel: gpu (RTX 3050 OEM), `7.4.0-rc4-xbill-hsw+` `#17-d856f664`
+- Symptom: `make feedback` on 2026-11-30 printed `Hint: You are currently not seeing messages from other users and the system. Users in groups 'adm', 'systemd-journal' can see all messages.` under each `journalctl -k` line. The error count `1` was the `-- No entries --` line, and the oops count `0` was read from an empty log.
+- Cause: `xbill` was in neither `systemd-journal` nor `adm` (`id -nG`: `xbill cdrom floppy audio dip video plugdev users netdev`). `kernel-boot-check` runs `journalctl` as the user, so the kernel log came back empty and the check passed. `kernel-log-compare` may have the same problem (untested).
+- Fix: `sudo usermod -aG systemd-journal xbill` on gpu. Machine setting, not a script change; other machines are untested.
+- Checked: 2026-11-30, gpu: `getent group systemd-journal` reads `systemd-journal:x:999:xbill`, and `sg systemd-journal -c 'journalctl -q -k -b -p err'` printed the real error line (`usb 3-10.4: device not accepting address 3, error -71`, also present in each of the last six boots). `make feedback` from a new login: untested.
 
 ### F26 — Bluetooth LE mice pair but never work
 
