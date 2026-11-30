@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F29 | ⚠️ | gpu (RTX 3050 desktop) | `make install` stops: `CONFIG_BT_HIDP is off after olddefconfig` on a machine with no Bluetooth | `kernel-build` requires `BT_HIDP` only when `CONFIG_BT` is on |
 | F28 | ❌ | yogagpu | `i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!` three times at every boot, every kernel | none yet |
 | F27 | ⚠️ | gpu (RTX 3050 desktop) | `make feedback` cannot read the kernel log: user not in `systemd-journal`, error count reads the `-- No entries --` line | `usermod -aG systemd-journal xbill` |
 | F26 | 🟢 | pika (Samsung 730QFG) | Bluetooth LE mice pair but never work: `input-hog profile accept failed` | `kernel-build` forces `UHID=m`, `BT_HIDP=m` |
@@ -57,6 +58,15 @@ Take the next number and add it to the top of the index and as a section below. 
 ```
 
 ---
+
+### F29 — `make install` stops on gpu: `BT_HIDP` required with Bluetooth off
+
+- Status: ⚠️
+- Machine / kernel: gpu (RTX 3050 OEM), building `v7.4-rc5` on top of `#17-d856f664`
+- Symptom: `make install` on 2026-11-30 exited 2 after `olddefconfig` with `CONFIG_BT_HIDP is off after olddefconfig; a dependency (CONFIG_BT?) is missing`.
+- Cause: the F26 change requires `UHID` and `BT_HIDP` on every build. gpu has no Bluetooth (`/sys/class/bluetooth` is absent) and its `.config` has `# CONFIG_BT is not set`, so `BT_HIDP` cannot be enabled.
+- Fix: `kernel-build` always requires `UHID` (no Bluetooth dependency) and adds `BT_HIDP` only when `CONFIG_BT` is `y` or `m`.
+- Checked: 2026-11-30, the list logic run against gpu's `.config` gives `UHID`; against a copy with `CONFIG_BT=m` gives `UHID BT_HIDP`. Full `make install` on gpu: untested. A rebuild on pika (Bluetooth on): untested.
 
 ### F28 — `i801_smbus`: SMBus is busy at every boot on yogagpu
 

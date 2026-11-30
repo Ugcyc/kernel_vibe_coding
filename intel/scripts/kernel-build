@@ -59,8 +59,11 @@ make olddefconfig
 # keeps only modules loaded at the time, and uhid loads only once a Bluetooth
 # mouse connects, so a trimmed config drops it: BLE mice then pair but never
 # work (bluetoothd: "input-hog profile accept failed"). BT_HIDP covers classic
-# Bluetooth mice and keyboards. A built-in (=y) value is kept.
-REQUIRED_MODULES=(UHID BT_HIDP)
+# Bluetooth mice and keyboards, and is required only when CONFIG_BT is on:
+# a machine without Bluetooth (gpu) builds with BT off. A built-in (=y) value
+# is kept.
+REQUIRED_MODULES=(UHID)
+[[ $(scripts/config --state BT) =~ ^[ym]$ ]] && REQUIRED_MODULES+=(BT_HIDP)
 for opt in "${REQUIRED_MODULES[@]}"; do
   [[ $(scripts/config --state "$opt") == y ]] || scripts/config --module "$opt"
 done
