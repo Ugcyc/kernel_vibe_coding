@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F28 | ❌ | yogagpu | `i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!` three times at every boot, every kernel | none yet |
 | F27 | ⚠️ | gpu (RTX 3050 desktop) | `make feedback` cannot read the kernel log: user not in `systemd-journal`, error count reads the `-- No entries --` line | `usermod -aG systemd-journal xbill` |
 | F26 | 🟢 | pika (Samsung 730QFG) | Bluetooth LE mice pair but never work: `input-hog profile accept failed` | `kernel-build` forces `UHID=m`, `BT_HIDP=m` |
 | F25 | ❌ | debian (Galaxy Book Go) | `make loop` exit 1 on rc4 `#12`: `sbs-battery` property reads fail with `-5`/`-6`, on every boot, different properties each time | none yet |
@@ -24,7 +25,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 | F18 | 🟢 | debian (Galaxy Book Go) | new build installed with no Book Go boot entry | `82af936` |
 | F17 | ❌ | debian (Yoga C630) | `make loop` exit 1 on rc3 `#10`: five "new" error lines, four of them intermittent on rc2 as well | none yet |
 | F16 | ❌ | yoga9i | iwlwifi `session protection is over` on a failed roam | none yet |
-| F15 | 🟢 | yoga9i; samsung ⚠️, debian13u ⚠️ | user unit `gnome-software.service` failed at every login | `intel/autostart/` override hides the autostart copy |
+| F15 | 🟢 | yoga9i; samsung ⚠️, debian13u ⚠️, yogagpu ⚠️ | user unit `gnome-software.service` failed at every login | `intel/autostart/` override hides the autostart copy |
 | F14 | ❌ | debian (Yoga 7 14IRL8) | `pam_wtmpdb` cannot write `wtmp.db` at logout | none yet |
 | F13 | 🟢 | debian (Yoga C630) | `make loop` stops: no install record | see F13 |
 | F12 | ❌ | debian (Yoga C630) | `Bluetooth: hci0: unexpected event for opcode 0x0000` | none yet |
@@ -56,6 +57,15 @@ Take the next number and add it to the top of the index and as a section below. 
 ```
 
 ---
+
+### F28 — `i801_smbus`: SMBus is busy at every boot on yogagpu
+
+- Status: ❌
+- Machine / kernel: yogagpu, `7.4.0-rc4-yoga-ai+` `#17-a7e87f05`
+- Symptom: `i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!`, three lines at every boot, logged right after `thunderbolt 0000:04:00.0: enabling device`. `make feedback` counts them as 3 of its 4 `err` lines.
+- Cause: unknown. Present on all 59 boots in the journal on 2026-11-30, three lines each, on every kernel recorded: Debian 6.12.107, 7.1.8, 7.2.6 to 7.2.15, 7.3.3 and 7.3.4, and the 7.4-rc2 to rc4 builds. It predates the kernel loop, so `make loop` does not report it as new. `i2c_i801` stays loaded and bound to `0000:00:1f.4`.
+- Fix: none yet.
+- Checked: untested.
 
 ### F27 — `make feedback` cannot read the kernel log on gpu
 
@@ -177,6 +187,7 @@ Take the next number and add it to the top of the index and as a section below. 
 - Checked: `journalctl --user -b N | grep -c "start-limit-hit"` on 2026-11-17: 1 on each of boots 0, -1, -2, -3; `busctl --user status org.gnome.Software` shows PID 3941 owns the name and gnome-software is running. After the fix, 2026-11-17: `desktop-file-validate` exit 0; with the autostart copy stopped, `systemctl --user start gnome-software.service` gives `active`, and `busctl --user status org.gnome.Software` shows `UserUnit=gnome-software.service`. After a reboot into 7.4.0-rc3 `#20-4e83ed55` and a fresh login, 2026-11-17 15:31: `systemctl --user --failed` is empty; `journalctl --user -b` has one `Started gnome-software.service`, no `Unable to acquire bus name`, no `start-limit-hit` and no `app-gnome-org.gnome.Software-*.scope`; `busctl --user status org.gnome.Software` shows `UserUnit=gnome-software.service` (PID 4179).
 - Also on debian13u (Yoga 7 14IRL8), 7.4.0-rc3+ `#14-24598a3e`, 2026-11-20: the same `start-limit-hit`, and `journalctl --user -b` has 3 `Unable to acquire bus name 'org.gnome.Software'` lines. The override is not installed there (`~/.config/autostart/org.gnome.Software.desktop` is missing). Recurred on 7.4.0-rc4+ `#17-50b76463`, 2026-11-25, with 3 `Unable to acquire bus name` lines and `busctl` showing `UserUnit=app-gnome-org.gnome.Software-4366.scope`. Override installed 2026-11-25: `desktop-file-validate` exit 0; after stopping that scope, `systemctl --user start gnome-software.service` gives `active`, `busctl` shows `UserUnit=gnome-software.service` (PID 24779), and `make feedback` then shows no failed user units. Not yet checked across a fresh login (⚠️).
 - Also on samsung, 7.4.0-rc4-xbill+ `#16-2ce1fd5b`, 2026-11-25: the same symptom, with 1 `start-limit-hit` and 3 `Unable to acquire bus name 'org.gnome.Software'` in `journalctl --user -b`, and `busctl --user status org.gnome.Software` showing `UserUnit=app-gnome-org.gnome.Software-4325.scope`, the autostart copy. Override installed 2026-11-25: `desktop-file-validate` exit 0; after stopping that scope, `systemctl --user start gnome-software.service` gives `active`, and `busctl` shows `UserUnit=gnome-software.service` (PID 21837). Not yet checked across a fresh login (⚠️).
+- Also on yogagpu, 7.4.0-rc4-yoga-ai+ `#17-a7e87f05`, 2026-11-30: `make feedback` listed the failed unit; `journalctl --user -b` has 3 `Unable to acquire bus name 'org.gnome.Software'` and 1 `start-limit-hit`, and `busctl --user status org.gnome.Software` showed `UserUnit=app-gnome-org.gnome.Software-3510.scope`. The override was missing. Installed 2026-11-30: `desktop-file-validate` exit 0; after stopping that scope, `systemctl --user start gnome-software.service` gives `active`, `busctl` shows `UserUnit=gnome-software.service` (PID 291292), and `systemctl --user --failed` is empty. Not yet checked across a fresh login (⚠️).
 
 ### F14 — `pam_wtmpdb` cannot write `wtmp.db` at logout
 
