@@ -26,7 +26,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 | F17 | ❌ | debian (Yoga C630) | `make loop` exit 1 on rc3 `#10`: five "new" error lines, four of them intermittent on rc2 as well | none yet |
 | F16 | ❌ | yoga9i | iwlwifi `session protection is over` on a failed roam | none yet |
 | F15 | 🟢 | yoga9i; samsung ⚠️, debian13u ⚠️, yogagpu ⚠️ | user unit `gnome-software.service` failed at every login | `intel/autostart/` override hides the autostart copy |
-| F14 | ❌ | debian (Yoga 7 14IRL8) | `pam_wtmpdb` cannot write `wtmp.db` at logout | none yet |
+| F14 | ❌ | debian (Yoga 7 14IRL8), yogagpu | `pam_wtmpdb` cannot write `wtmp.db` at logout | none yet |
 | F13 | 🟢 | debian (Yoga C630) | `make loop` stops: no install record | see F13 |
 | F12 | ❌ | debian (Yoga C630) | `Bluetooth: hci0: unexpected event for opcode 0x0000` | none yet |
 | F11 | 🟢 | debian (Yoga C630) | built-in Wi-Fi appears ~95 s after boot | `34d4e11` (mask) |
@@ -197,6 +197,7 @@ Take the next number and add it to the top of the index and as a section below. 
 - Cause: unknown. `make loop` does not flag it, since it is not a kernel line; it shows as +12 in "all errors, whole journal". `/var/lib/wtmpdb/wtmp.db` links to `/var/log/wtmp.db`. The only change from `#6` is BTF (F9), which lets systemd's `bpf-restrict-fs` LSM enforce `RestrictFileSystems=` for the first time on a mainline build, so that is a candidate (untested).
 - Fix: none
 - Checked: `journalctl -b -N | grep -c pam_wtmpdb` on 2026-11-17: 8 on boot 0, 0 on boots -1 and -2.
+- Also on yogagpu, 7.4.0-rc4-yoga-ai+ `#17-a7e87f05`, 2026-11-30: 12 lines, all at 09:40:38, none on boots -1 to -5. They came during `apt-get full-upgrade` (09:39:55 to 09:40:39, per `/var/log/apt/history.log`), 3 s after `deb-systemd-invoke` re-executed systemd and the `user@1000.service` manager (`Reexecuting.` at 09:40:35). `make loop` showed them as part of the +134 whole-journal errors; the other 151 new lines are `sshd-session` `gkr-pam: couldn't unlock the login keyring` over the boot's 3 days. `/var/log/wtmp.db` is `-rw-r--r-- root`, modified 09:40, and `/` is mounted `rw`. Candidate cause: the session-close path that runs when the user manager re-executes during a package upgrade (untested).
 
 ### F13 — `make loop` stops on the C630: no install record
 
