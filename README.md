@@ -31,7 +31,7 @@ intel/
 arm/
   README.md, CLAUDE.md      per-machine overview and the "don't break the boot" rules
   c630/                     Yoga C630: RECOVERY, HARDWARE, FIRMWARE, QUIRKS, WIFI, MODEM, LOG; scripts/, system/, stick/ (GRUB 2.12 + DTB)
-  galaxy-book-go/           Galaxy Book Go: DEBIAN, SID, ACPI, FIRMWARE; scripts/ (gbgo-*), system/, initramfs/, efi-shell/, win11-stick/
+  galaxy-book-go/           Galaxy Book Go: DEBIAN, SID, GRUB214, ACPI, FIRMWARE, USB-C, INSTALLER; logs/ (register and GPIO dumps), scripts/ (gbgo-*), system/, initramfs/, efi-shell/, win11-stick/
   setup/new-machine.sh      pull Claude Code config and git identity onto a fresh install
 ```
 

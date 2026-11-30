@@ -52,7 +52,7 @@ Order of attack:
 | Keyboard in Wayland | broken | libinput sees event0 as `tablet_pad`. Workaround: weston x11 backend |
 | Touchpad | not working | |
 | USB-A | works | |
-| USB-C | without help only if connected **at boot**; with `gbgo-usbc-power` (scripts/, system/) chargers and devices also work when plugged in later (left port USB 2 only, right port USB 3); no DP alt mode | See USB-C.md |
+| USB-C | without help only if connected **at boot**; with `gbgo-usbc-power` (scripts/, system/) chargers and devices also work when plugged in later (left port USB 2 only, right port USB 3 at 5 Gb/s); no DP alt mode | See USB-C.md |
 | Wi-Fi | works with Windows firmware (+ pd-mapper) | |
 | Bluetooth | works with a MAC workaround | systemd oneshot `Before=bluetooth.service` running `echo \| btmgmt -i hci0 public-addr <real MAC from Windows ipconfig /all>` |
 | Battery | SBS gauge at `0x0b` on `i2c@890000` (`sbs-battery`, in the default DTB); **charges** with `gbgo-charge.service` relaying the gauge's requests to the BQ25710 charger at `0x09` | See DEBIAN.md "Battery", "Charging" |
