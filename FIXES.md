@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F30 | 🟢 | debian (Yoga 6 13ABR8) | inxi: AMD Audio Coprocessor `driver: N/A`; internal mic clips at default gain | no driver needed (firmware `_WOV` = 0); mic source set to 50% |
 | F29 | 🟢 | gpu (RTX 3050 desktop) | `make install` stops: `CONFIG_BT_HIDP is off after olddefconfig` on a machine with no Bluetooth | `kernel-build` requires `BT_HIDP` only when `CONFIG_BT` is on |
 | F28 | ❌ | yogagpu | `i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!` three times at every boot, every kernel | none yet |
 | F27 | ⚠️ | gpu (RTX 3050 desktop) | `make feedback` cannot read the kernel log: user not in `systemd-journal`, error count reads the `-- No entries --` line | `usermod -aG systemd-journal xbill` |
@@ -56,6 +57,30 @@ Take the next number and add it to the top of the index and as a section below. 
 - Fix: <commit, upstream commit, or config change>
 - Checked: <command and result, with date>, or "untested"
 ```
+
+---
+
+### F30 — Audio Coprocessor shows no driver; internal mic clips
+
+- Status: 🟢
+- Machine / kernel: debian (Lenovo Yoga 6 13ABR8, 83B2, Ryzen 5 7530U), 7.4.0-rc5+
+- Symptom: `inxi -v8` lists `Audio Coprocessor ... driver: N/A` for `04:00.5` (1022:15e2 rev 01, subsystem 17aa:3867). At the default PipeWire source volume (100%) the internal mic recorded a quiet room at -5.4 and -11.6 dBFS RMS, with clipped samples.
+- Cause: two separate things.
+  - The coprocessor is unbound by design. `snd_rn_pci_acp3x` loads, then `snd_rn_acp_probe()` (`sound/soc/amd/renoir/rn-pci-acp3x.c`) evaluates ACPI `_WOV` on `\_SB.PCI0.GP17.ACP_`, and this machine's DSDT returns `Zero`: no digital mic is wired to the coprocessor. The probe returns `-ENODEV`. The internal mic is on the Realtek ALC257 codec instead: pin `0x12`, `Pin Default 0x90a60120: [Fixed] Mic at Int`, `Conn = Digital`, served by `snd_hda_intel` on `04:00.6`.
+  - The clipping is gain. PipeWire's `analog-input-internal-mic` path merges `Capture` (to +30 dB) and `Internal Mic Boost` (to +30 dB) into one slider, so 100% is +60 dB.
+- Fix: none in the kernel. Forcing the coprocessor (`snd_rn_pci_acp3x dmic_acpi_check=1`, plus `CONFIG_SND_SOC_AMD_RENOIR_MACH`) would add a capture device with no mic behind it; not tried. Source volume set to 50% (`pactl set-source-volume alsa_input.pci-0000_04_00.6.analog-stereo 50%`); WirePlumber saved it in `~/.local/state/wireplumber/default-routes` as `channelVolumes 0.125`.
+- Checked: 2026-12-01, 4 s `parecord` takes of a quiet room, RMS from the samples:
+
+  | source volume | Capture | Boost | RMS dBFS |
+  |---|---|---|---|
+  | 100% | +30 dB | +30 dB | -11.6 (9 clipped) |
+  | 70% | +30 dB | +20 dB | -21.3 |
+  | 60% | +30 dB | +10 dB | -26.9 |
+  | 50% | +30 dB | +10 dB | -30.2 |
+  | 40% | +30 dB | 0 dB | -35.0 |
+  | 30% | +28.5 dB | 0 dB | -43.5 |
+
+  Level moves ~10 dB per boost step, so the mic is live. Speech level at 50% untested. Survives reboot: untested.
 
 ---
 
