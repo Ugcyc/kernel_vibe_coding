@@ -20,7 +20,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 | F24 | ❌ | samsung, debian (Samsung 730QED) | user unit `xfce4-notifyd.service` fails at login: D-Bus activates it before GNOME Shell takes `org.freedesktop.Notifications` | none yet |
 | F23 | ❌ | debian (Galaxy Book Go) | `qcom-spmi-adc-tm5`: `Failed to create device link` for two thermistors on rc3 `#9` | none yet |
 | F22 | ❌ | debian (Yoga C630) | `make loop` exit 1 on rc3 `#15`: `geoclue.service` start times out once | none yet |
-| F21 | ❌ | debian13u (Yoga 7 14IRL8) | `geoclue.service` start timed out once at boot on rc3 `#14`; a manual start succeeds | none yet |
+| F21 | ❌ | debian13u (Yoga 7 14IRL8), yogagpu | `geoclue.service` start timed out once at boot on rc3 `#14`; a manual start succeeds | none yet |
 | F20 | ❌ | samsung13 | `make loop` exit 1 on rc3 `#9`: Intel AX211 Bluetooth firmware download fails once, then the driver's retry succeeds | none yet |
 | F19 | ❌ | debian (Yoga C630) | `make loop` exit 1 on rc3 `#11`: QRTR `failed to announce new service`, intermittent on every mainline 7.4 | none yet |
 | F18 | 🟢 | debian (Galaxy Book Go) | new build installed with no Book Go boot entry | `82af936` |
@@ -141,6 +141,7 @@ Take the next number and add it to the top of the index and as a section below. 
 - Cause: unknown. Whether the kernel is involved is untested; this boot has no kernel error lines (`journalctl -k -b -p err` is empty).
 - Fix: none
 - Checked: 2026-11-20. Across the 26 boots in the journal (from 2026-09-05), `geoclue.service` `Failed with result 'timeout'` appears only in boot 0. On `#13` (boot -1) the unit started and idled out normally (`Service not used for 60 seconds`). `sudo systemctl start geoclue.service` at 09:23:43 returned at once with `active`. Next: watch whether it recurs on the next boots of `#14`.
+- Also on yogagpu, 7.4.0-rc5 `#19-f62f5a17`, boot of 2026-11-30 13:17: `make feedback` on 2026-12-01 shows `degraded` and `● geoclue.service loaded failed failed Location Lookup Service`. `Starting` at 13:18:07, `start operation timed out` at 13:19:37 (90 s), main PID killed by `TERM`, 41 ms CPU. Kernel errors in this boot are only F28 and F7. Across the 61 boots in the journal the timeout appears on 3: 7.4.0-rc3+ (2026-11-20, a later start in that boot, after the first one ran and idled out), 7.4.0-rc4 (2026-11-24) and this one. `sudo systemctl start geoclue.service` on 2026-12-01 returned `active`.
 
 ### F20 — samsung13 Bluetooth firmware download fails once on rc3 `#9`
 
