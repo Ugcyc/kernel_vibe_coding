@@ -49,7 +49,7 @@ Order of attack:
 | Display | works; backlight PWM is PM6150L **LPG4** (`pwm-backlight` in the default DTB, slider effect by eye not yet confirmed); display bridge IRQ removed | See DEBIAN.md "Brightness", "Display bridge IRQ" |
 | Keyboard | **flaky** | `geni_i2c … Bus arbitration lost, clock line undriveable` plus `i2c_hid_of` log spam, which **costs CPU** and returns after 10–15 min idle. Pressing Esc early in boot stops it. The GPIO interrupt is guessed (TLMM 32→38; "about half [of candidates] work"). **Phantom keypresses** on 20251220-01 |
 | Keyboard in X11 (trixie) | needs workaround | It is detected as a mouse. Install `xserver-xorg-input-evdev` and add `/etc/X11/xorg.conf.d/52-keyboard.conf` with `MatchIsKeyboard "on"`, `MatchDevicePath "/dev/input/event*"`, `Driver "evdev"` (included in images since 251028) |
-| Keyboard in Wayland | broken | libinput sees event0 as `tablet_pad`. Workaround: weston x11 backend |
+| Keyboard in Wayland | works with a udev rule | Without it libinput sees the keyboard as `tablet_pad` and Wayland gets no key presses. [system/61-gbgo-keyboard.rules](system/61-gbgo-keyboard.rules) in `/etc/udev/rules.d/` clears the tablet tags (2026-12-06: `ID_INPUT_KEYBOARD=1`, no tablet tags, in a Wayland session on this unit; also reported working in Sway on a second unit, [linux-arm-adventures#1](https://github.com/xbill9/linux-arm-adventures/issues/1)). See DEBIAN.md |
 | Touchpad | not working | |
 | USB-A | works | |
 | USB-C | without help only if connected **at boot**; with `gbgo-usbc-power` (scripts/, system/) chargers and devices also work when plugged in later (left port USB 2 only, right port USB 3 at 5 Gb/s); no DP alt mode | See USB-C.md |
