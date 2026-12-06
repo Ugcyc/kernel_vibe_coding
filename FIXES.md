@@ -12,6 +12,7 @@ One entry per problem found in the kernel loop, open or fixed: what broke, why, 
 
 | # | Status | Machine | Problem | Fix |
 |---|---|---|---|---|
+| F31 | ❌ | samsunggo (Galaxy Book Go) | `make loop` exit 1 on rc5 `#16`: six "new" error lines, five of them on earlier kernels as well; `msm-mdss` `failed to parse clocks, ret=-517` is a probe deferral | none yet |
 | F30 | 🟢 | debian (Yoga 6 13ABR8) | inxi: AMD Audio Coprocessor `driver: N/A`; internal mic clips at default gain | no driver needed (firmware `_WOV` = 0); mic source set to 50% |
 | F29 | 🟢 | gpu (RTX 3050 desktop) | `make install` stops: `CONFIG_BT_HIDP is off after olddefconfig` on a machine with no Bluetooth | `kernel-build` requires `BT_HIDP` only when `CONFIG_BT` is on |
 | F28 | ❌ | yogagpu | `i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!` three times at every boot, every kernel | none yet |
@@ -59,6 +60,19 @@ Take the next number and add it to the top of the index and as a section below. 
 ```
 
 ---
+
+### F31 — Galaxy Book Go `make loop` flags six error lines on rc5 `#16`
+
+- Status: ❌ open. Five of the six lines occur on earlier kernels as well; the sixth is a probe deferral and the display works (see Checked).
+- Machine / kernel: samsunggo (Galaxy Book Go; the hostname was `debian` until 2026-11-26), `7.4.0-rc5-efivars-00100-g0810bd27d7bb-dirty` `#16-5b0ce526` against `7.4.0-rc3-dirty` `#5` (boot -3)
+- Symptom: `make loop` exit 1 on 2026-12-06, "6 distinct new kernel error line(s), 0 new oops/warning line(s)". Kernel error lines 5 → 8; no failed system units; `tainted` 0. The lines: `failed to announce new service`, `failed while handling packet from 0:-2`, `geni_i2c 890000.i2c: Bus arbitration lost, clock line undriveable`, `msm-mdss ae00000.display-subsystem: failed to parse clocks, ret=-517`, `power_supply sbs-4-000b: driver failed to report `energy_full_design' property: -6`, `usb 1-1.1: device descriptor read/64, error -71`.
+- Cause: four separate things, none specific to rc5.
+  - QRTR pair: the F19 lines, on this machine too.
+  - `sbs-4-000b` and `geni_i2c 890000.i2c`: F25. `890000.i2c` is `i2c-4`, the battery's bus (`readlink -f /sys/bus/i2c/devices/i2c-4`). In this boot the arbitration line follows the failed battery read by 12 ms (10:00:10.744 and 10:00:10.756). Why the bus loses arbitration is untested.
+  - `msm-mdss ... ret=-517`: 517 is `EPROBE_DEFER` (`include/linux/errno.h`); the driver logs the deferral at error level. Which clock provider was late is untested.
+  - `usb 1-1.1 ... error -71`: `1-1.1` is the external VIA Labs hub `2109:2817`; the next two log lines are `hub 1-1.1:1.0: USB hub found` and `4 ports detected`. Cause of the first failed read is untested.
+- Fix: none yet
+- Checked: 2026-12-06. Boots containing each line, of the 72 in the journal (31 mainline 7.4, 31 Debian kernels, 10 with no version line left in the journal): `sbs-4-000b` 48 (31 mainline, 16 Debian, 1 unknown); `failed to announce new service` 21 (20 mainline, 1 Debian 7.3.4); `Bus arbitration lost` 13 (2 mainline, 10 Debian, 1 unknown); `error -71` 11 (7 mainline, 4 Debian); `failed to parse clocks` 2 (this boot and one 7.4.0-rc2 boot on 2026-11-14). On `#16` itself, 3 boots: `sbs-4-000b` 3, QRTR pair 2, the other three lines 1 each. The arbitration line count per boot is 1 in nine boots, then 3, 25, 88 and 84615 (the last on 2026-10-11, kernel version not in the journal). Display in this boot: `[drm] fb0: msmdrmfb frame buffer device` 14 ms after the deferral line, `/sys/class/drm/card0-eDP-1/status` is `connected`. USB in this boot: `lsusb` lists the hub and the devices behind it (mouse `1bcf:0007`, ASIX Ethernet `0b95:1790`). Battery: `upower` reads `fully-charged`, 100%, 40.66 Wh, 8.64 V.
 
 ### F30 — Audio Coprocessor shows no driver; internal mic clips
 
@@ -128,7 +142,7 @@ Take the next number and add it to the top of the index and as a section below. 
 - Symptom: `make loop` exit 1 on 2026-11-25, "7 distinct new kernel error line(s), 0 new oops/warning line(s)". All seven are `power_supply sbs-4-000b: driver failed to report `<property>' property: -5` (or `-6`), for `charge_full_design`, `charge_now`, `cycle_count`, `voltage_min_design`, `health` and `voltage_max_design`. One line at 09:11:15, ten within the second 09:13:01. Kernel error lines 9 → 15; no failed system units; `tainted` 0.
 - Cause: untested. The driver also logs `sbs-battery 4-000b: I2C adapter does not support I2C_FUNC_SMBUS_READ_BLOCK_DATA.` at probe, on this boot and on boot -1. Whether the failed reads are bus errors on `i2c-4`, the battery not answering, or a reader polling too fast is untested.
 - Fix: none yet
-- Checked: 2026-11-25. `journalctl -k -b <n> -p err | grep -c sbs-4-000b` for boots 0 to -8: 11, 3, 6, 4, 8, 3, 3, 1, 2 (boot 0 is rc4 `#12`; boots -1 to -8 are rc3 builds). The lines that left the baseline include three of the same kind (`capacity_error_margin`, `current_avg`, `manufacture_year`). `upower` at 09:2x on this boot reads the battery: `fully-charged`, 100%, 40.82 Wh, 8.626 V. Whether the count on `#12` (11) is a real increase over rc3 (1 to 8) is untested: one boot of `#12`.
+- Checked: 2026-11-25. `journalctl -k -b <n> -p err | grep -c sbs-4-000b` for boots 0 to -8: 11, 3, 6, 4, 8, 3, 3, 1, 2 (boot 0 is rc4 `#12`; boots -1 to -8 are rc3 builds). The lines that left the baseline include three of the same kind (`capacity_error_margin`, `current_avg`, `manufacture_year`). `upower` at 09:2x on this boot reads the battery: `fully-charged`, 100%, 40.82 Wh, 8.626 V. Whether the count on `#12` (11) is a real increase over rc3 (1 to 8) is untested: one boot of `#12`. 2026-12-06: present on all three boots of rc5 `#16` (hostname now samsunggo), counts 1, 1, 5; see F31 for the `geni_i2c 890000.i2c: Bus arbitration lost` line on the same bus.
 
 ### F24 — `xfce4-notifyd.service` fails at every GNOME login on samsung
 
