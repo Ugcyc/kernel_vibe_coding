@@ -128,6 +128,7 @@ Newest last. Times are local (EDT).
 ## 2026-12-06
 
 - 10:17: **`7.4.0-rc5-00100-g0810bd27d7bb` `#24-e83e7144` booted** (09:54, first boot of it in the journal) as the default (`C630_DEFAULT` was already set to it; that change, the install on 2026-12-02 19:45, and builds `#19`–`#23` have no LOG entry). `make feedback` exit 0: build ID matches, `tainted` 0, `running`, no failed system or user units, 21 kernel error lines (252 on `#17`, 20 on `#15`), no oops. The errors are the usual `wcd934x` "has no paths" set, two `Failed to create device link` lines (EC and `dwc3`), `slim-ngd` `QMI wait timeout`, the soundwire port mismatch, `coresight-tmc` probe `-13`, and the QRTR pair (F19). The previous three boots (2026-12-02 to 2026-12-06 09:54) ran `#18` (`7.4.0-rc4-00260-g4dce97c6c265`), so `#18` did boot as the default. `make loop` not run.
+- 10:18: `make loop` exit 1 against `#18` (boot -1): 21 kernel errors against 22, 41 warnings and above against 42, no oops, no failed units. The 2 new lines are the QRTR pair, [FIXES.md](../../FIXES.md) F19, which the `#18` baseline lacked. Modem up, all four remoteprocs `running`, rmtfs serving, `wlan0` up. Gone since `#18`: the watchdog timeout line, `qcom-q6v5-mss ... port failed halt` and an ath10k `failed to remove key ... (-110)`.
 
 ## Next
 
