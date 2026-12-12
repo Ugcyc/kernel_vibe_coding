@@ -142,13 +142,13 @@ src5v() {
 
 # DisplayPort alternate mode on the right port. Sets ATT1 (something attached)
 # and DPMODE (usb | dp2 | dp4) for mux(); one step per pass.
-dp_tries=0; dp_hpd=; att1_last=0; dp_last=usb
+dp_tries=0; dp_hpd=; dp_pend=; att1_last=0; dp_last=usb
 dp() {
 	b=$1; ATT1=$att1_last; DPMODE=$dp_last
 	set -- $(rd "$b" 0x0020 4); [ $# -eq 4 ] || set -- $(rd "$b" 0x0020 4)
 	[ $# -eq 4 ] || return 0		# no answer: keep what the last pass saw
 	if [ $(( $4 & 1 )) -eq 0 ]; then
-		ATT1=0; DPMODE=usb; att1_last=0; dp_last=usb; dp_tries=0; dp_hpd=
+		ATT1=0; DPMODE=usb; att1_last=0; dp_last=usb; dp_tries=0; dp_hpd=; dp_pend=
 		return 0
 	fi
 	ATT1=1; att1_last=1
@@ -178,12 +178,17 @@ dp() {
 		elif [ "$V" = once ]; then log "i2c-$b: DisplayPort mode, pin assignment $pn, HPD $h"; fi
 		return 0
 	fi
-	DPMODE=usb; dp_last=usb
+	# configure sent, answer not in yet: the switch chip stays as set for it
+	DPMODE=${dp_pend:-usb}; dp_last=$DPMODE
 	[ "$dp_tries" -lt 6 ] || { [ "$V" = once ] && log "i2c-$b: DisplayPort partner did not follow, given up until the next plug-in"; return 0; }
 	set -- $(rd "$b" 0x0600 12); [ $# -eq 12 ] || return 0
 	if [ $(( $5 )) -eq 80 ] && [ $(( $7 )) -eq 1 ] && [ $(( $8 )) -eq 255 ]; then
 		if [ $(( $9 & 3 )) -ne 0 ]; then
 			log "i2c-$b: DisplayPort: configuring pin assignment $pn"
+			# Switch chip first: the partner's HPD follows the configure within a
+			# second (0.35 s seen), the S2MM005 passes it on to the SoC, and the DP
+			# controller reads the monitor and trains the link as soon as it sees it.
+			dp_pend=$m; DPMODE=$m; dp_last=$m; mux
 			cmd "$b" 0x03 0x30 "$pin"
 			dp_tries=$((dp_tries + 1))
 		elif [ "$V" = once ]; then log "i2c-$b: DisplayPort mode entered, partner reports nothing connected"; fi
